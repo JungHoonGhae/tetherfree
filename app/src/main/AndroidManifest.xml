@@ -6,6 +6,12 @@
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <instrumentation
+        android:name=".BrokerInstrumentation"
+        android:targetPackage="${applicationId}"
+        android:label="TetherFree APN broker"
+        android:exported="true" />
+
     <application
         android:label="TetherFree"
         android:theme="@style/Theme.TetherFree"

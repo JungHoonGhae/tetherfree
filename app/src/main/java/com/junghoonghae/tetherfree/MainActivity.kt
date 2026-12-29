@@ -35,12 +35,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.lsposed.hiddenapibypass.HiddenApiBypass
 import rikka.shizuku.Shizuku
 
 class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        HiddenApiBypass.setHiddenApiExemptions("")
         setContent {
             MaterialTheme {
                 TetherFreeScreen(carrier = CarrierDetector.detect(this))
@@ -59,6 +61,33 @@ private fun TetherFreeScreen(carrier: Carrier) {
     var selectedSubId by remember { mutableStateOf<Int?>(null) }
     var apns by remember { mutableStateOf<List<ApnManager.Apn>>(emptyList()) }
     var status by remember { mutableStateOf("Shizuku 연결 전") }
+
+    // 인스트루먼먼트 종료 시 앱 프로세스가 함께 죽으므로, 이전 실행이 남긴 최신 결과를 먼저 보여준다
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        val file = java.io.File(context.filesDir, "broker_result.json")
+        if (file.exists() && System.currentTimeMillis() - file.lastModified() < 600_000L) {
+            runCatching {
+                val obj = org.json.JSONObject(file.readText())
+                val arr = obj.getJSONArray("apns")
+                if (arr.length() > 0) {
+                    shizukuReady = true
+                    if (obj.optInt("sub_id", -1) >= 0) selectedSubId = obj.optInt("sub_id")
+                    apns = (0 until arr.length()).map {
+                        val row = arr.getJSONObject(it)
+                        ApnManager.Apn(
+                            id = row.getLong("id"),
+                            name = row.optString("name"),
+                            apn = row.optString("apn"),
+                            type = row.optString("type"),
+                            current = row.optBoolean("preferred"),
+                            subId = obj.optInt("sub_id", -1),
+                        )
+                    }
+                    status = "APN ${arr.length()}개 (이전 실행 결과)"
+                }
+            }
+        }
+    }
 
     fun loadSimsAndApns() {
         scope.launch {
