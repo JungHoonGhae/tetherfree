@@ -300,6 +300,8 @@ object ApnManager {
         if (!enable && hasDun) parts.removeAll { it.equals("dun", ignoreCase = true) }
         if (parts.isEmpty()) parts.add("default") // 빈 type은 "모든 타입"으로 해석되므로 dun이 다시 붙는다
         val newType = parts.joinToString(",")
+        // 셸 명령 문자열에 보간하기 전에 허용 문자만 포함하는지 검증한다 (셸 인젝션 방지).
+        if (!newType.matches(Regex("""^[A-Za-z0-9_,*-]+$"""))) return false
         if (shellHasWriteApnPermission(context)) {
             val cmd = "content update --uri $URI --where \"_id=${apn.id}\" --bind type:s:\"$newType\""
             runShell(cmd)
