@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -28,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -51,16 +55,35 @@ private fun TetherFreeScreen(carrier: Carrier) {
     val scope = rememberCoroutineScope()
     var shizukuReady by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
+    var sims by remember { mutableStateOf<List<ApnManager.Sim>>(emptyList()) }
+    var selectedSubId by remember { mutableStateOf<Int?>(null) }
     var apns by remember { mutableStateOf<List<ApnManager.Apn>>(emptyList()) }
     var status by remember { mutableStateOf("Shizuku 연결 전") }
 
-    fun refreshApns() {
+    fun loadSimsAndApns() {
         scope.launch {
             busy = true
-            val result = withContext(Dispatchers.IO) { ApnManager.listApns() }
-            apns = result
-            status = if (result.isEmpty()) "APN 목록이 비어 있습니다 (Shizuku 권한/바인더 확인)" else "APN ${result.size}개"
-            busy = false
+            try {
+                val found = withContext(Dispatchers.IO) { ApnManager.listSubscriptions() }
+                sims = found
+                val subId = selectedSubId?.takeIf { it in found.map { it.subId } }
+                    ?: found.firstOrNull()?.subId
+                selectedSubId = subId
+                if (subId != null) {
+                    val result = withContext(Dispatchers.IO) { ApnManager.listApns(context, subId) }
+                    apns = result
+                    status = if (result.isEmpty()) "APN 목록이 비어 있습니다 (Shizuku 권한/바인더 확인)" else "APN ${result.size}개"
+                } else {
+                    apns = emptyList()
+                    status = "SIM 정보를 가져오지 못했습니다"
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                status = "오류: ${e.message}"
+            } finally {
+                busy = false
+            }
         }
     }
 
@@ -70,7 +93,7 @@ private fun TetherFreeScreen(carrier: Carrier) {
                 ApnManager.bind(context) {
                     shizukuReady = true
                     status = "Shizuku 연결됨"
-                    refreshApns()
+                    loadSimsAndApns()
                 }
             } else {
                 status = "Shizuku 권한 거부됨"
@@ -104,7 +127,7 @@ private fun TetherFreeScreen(carrier: Carrier) {
                 ApnManager.bind(context) {
                     shizukuReady = true
                     status = "Shizuku 연결됨"
-                    refreshApns()
+                    loadSimsAndApns()
                 }
             },
             enabled = !busy,
@@ -112,18 +135,62 @@ private fun TetherFreeScreen(carrier: Carrier) {
             Text("Shizuku 연결 + APN 새로고침")
         }
 
+        if (shizukuReady && sims.size > 1) {
+            Row(
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                sims.forEach { sim ->
+                    FilterChip(
+                        selected = selectedSubId == sim.subId,
+                        enabled = !busy,
+                        onClick = {
+                            selectedSubId = sim.subId
+                            scope.launch {
+                                busy = true
+                                try {
+                                    val result = withContext(Dispatchers.IO) {
+                                        ApnManager.listApns(context, sim.subId)
+                                    }
+                                    apns = result
+                                    status = if (result.isEmpty()) "APN 목록이 비어 있습니다 (Shizuku 권한/바인더 확인)" else "APN ${result.size}개"
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    status = "오류: ${e.message}"
+                                } finally {
+                                    busy = false
+                                }
+                            }
+                        },
+                        label = { Text(sim.label) },
+                    )
+                }
+            }
+        }
+
         if (shizukuReady) {
             LazyColumn(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                items(apns, key = { it.id }) { apn ->
+                items(apns, key = { "${it.subId}:${it.id}" }) { apn ->
                     ApnRow(apn = apn, enabled = !busy, onToggle = { enable ->
                         scope.launch {
                             busy = true
-                            val ok = withContext(Dispatchers.IO) { ApnManager.setDun(apn, enable) }
-                            status = if (ok) "${apn.name}: dun ${if (enable) "ON" else "OFF"}" else "${apn.name}: 변경 실패 (저장값 확인 실패)"
-                            refreshApns()
+                            try {
+                                val ok = withContext(Dispatchers.IO) { ApnManager.setDun(context, apn, enable) }
+                                status = if (ok) "${apn.name}: dun ${if (enable) "ON" else "OFF"}" else "${apn.name}: 변경 실패 (저장값 확인 실패)"
+                                selectedSubId?.let { subId ->
+                                    apns = withContext(Dispatchers.IO) { ApnManager.listApns(context, subId) }
+                                }
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                status = "오류: ${e.message}"
+                            } finally {
+                                busy = false
+                            }
                         }
                     })
                 }
