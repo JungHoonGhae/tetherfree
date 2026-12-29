@@ -397,7 +397,7 @@ private fun TetherFreeScreen(carrier: Carrier) {
         // 선택 카드: 본체 / 공유
         if (shizukuReady && apns.isNotEmpty()) {
             Text(
-                "핫스팟에 어떤 설정을 쓸까요?"
+                "핫스팟에 어떤 설정을 쓸까요?",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = PickleDark,
