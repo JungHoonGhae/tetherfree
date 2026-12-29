@@ -404,14 +404,14 @@ private fun TetherFreeScreen(carrier: Carrier) {
             )
             ModeCard(
                 title = "휴대폰과 같은 설정",
-                description = "휴대폰에서 쓰는 인터넷 설정을 핫스팟에도 적용해요. 속도 제한이 걸려도 대부분 살아 있어요."
+                description = "휴대폰에서 쓰는 인터넷 설정을 핫스팟에도 적용해요. 속도 제한이 걸려도 대부분 살아 있어요.",
                 selected = mode == HotspotMode.BODY,
                 enabled = !busy,
                 onClick = { applyMode(HotspotMode.BODY) },
             )
             ModeCard(
                 title = "핫스팟 전용 설정",
-                description = "핫스팟에 연결한 기기에만 이 설정을 써요. 빠르지만 전용 데이터를 다 쓰면 느려지거나 꺼져요."
+                description = "핫스팟에 연결한 기기에만 이 설정을 써요. 빠르지만 전용 데이터를 다 쓰면 느려지거나 꺼져요.",
                 selected = mode == HotspotMode.SHARED,
                 enabled = !busy,
                 onClick = { applyMode(HotspotMode.SHARED) },
