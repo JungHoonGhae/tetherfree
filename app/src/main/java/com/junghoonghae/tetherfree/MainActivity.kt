@@ -357,7 +357,7 @@ private fun TetherFreeScreen(carrier: Carrier) {
                 )
                 when (mode) {
                     HotspotMode.BODY -> Text(
-                        "휴대폰 본체와 같은 데이터로 나가요. 속도 제한이 걸려도 대부분 살아 있어요. 전용 데이터를 다 써도 돼요."
+                        "휴대폰 본체와 같은 데이터로 나가요. 속도 제한이 걸려도 대부분 살아 있어요. 전용 데이터를 다 써도 돼요.",
                         color = PickleDark,
                     )
                     HotspotMode.SHARED -> Text(
