@@ -14,15 +14,21 @@ enum class Carrier(val displayName: String) {
 /**
  * 통신사 자동 감지.
  * operator numeric: SKT 450-05, KT 450-08, LG U+ 450-06
+ * simOperator를 쓴다 — networkOperator는 로밍 중에는 다른 값을 준다.
  */
 object CarrierDetector {
 
     fun detect(context: Context): Carrier {
         val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
         val numeric = try {
-            tm.networkOperator
-        } catch (e: SecurityException) {
-            null
+            val subId = defaultSubscriptionId(context)
+            if (subId != SubscriptionManager.INVALID_SUBSCRIPTION_ID) {
+                tm.createForSubscriptionId(subId).simOperator
+            } else {
+                tm.simOperator
+            }
+        } catch (e: Exception) {
+            ""
         }
         return when (numeric) {
             "45005" -> Carrier.SKT
