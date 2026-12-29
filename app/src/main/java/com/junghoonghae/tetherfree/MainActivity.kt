@@ -74,10 +74,15 @@ private fun hotspotMode(apns: List<ApnManager.Apn>): HotspotMode {
 }
 
 private fun mainApn(apns: List<ApnManager.Apn>): ApnManager.Apn? =
-    apns.firstOrNull { "default" in typeParts(it.type) }
+    apns.firstOrNull { it.current && "default" in typeParts(it.type) }
+        ?: apns.firstOrNull { "default" in typeParts(it.type) }
 
+// 전용 테더링 APN: 기본 APN이 아니면서 dun이 있거나, 이름/APN에 tether가 들어간 것
+// (dun을 떼면 type이 "default"로 바뀌므로 hasDun만으로 찾으면 왕복이 끊긴다)
 private fun dedicatedDunApn(apns: List<ApnManager.Apn>): ApnManager.Apn? =
-    apns.firstOrNull { it.hasDun && "default" !in typeParts(it.type) }
+    apns.firstOrNull { "default" !in typeParts(it.type) && (
+        it.hasDun || "tether" in it.apn.lowercase() || "tether" in it.name.lowercase()
+    ) }
 
 class MainActivity : ComponentActivity() {
 
@@ -368,6 +373,27 @@ private fun TetherFreeScreen(carrier: Carrier) {
             }
         }
 
+        // 새로 확인하기 버튼 (항상 표시 — 파일 복원 후에도 새로고침 가능하게)
+        Button(
+            onClick = { connect() },
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = PickleGreen),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            Text(
+                if (shizukuReady) "새로 확인하기" else "연결하고 확인하기",
+                style = MaterialTheme.typography.titleMedium,
+            )
+        }
+        if (!shizukuReady) {
+            Text(
+                "처음이라면 Shizuku 앱을 먼저 켜 주세요. 그다음 이 버튼을 누르면 돼요.",
+                style = MaterialTheme.typography.bodySmall,
+                color = PickleDark,
+            )
+        }
+
         // 선택 카드: 본체 / 공유
         if (shizukuReady && apns.isNotEmpty()) {
             Text(
@@ -390,19 +416,10 @@ private fun TetherFreeScreen(carrier: Carrier) {
                 enabled = !busy,
                 onClick = { applyMode(HotspotMode.SHARED) },
             )
-        } else {
-            Button(
-                onClick = { connect() },
-                enabled = !busy,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = PickleGreen),
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Text("연결하고 확인하기", style = MaterialTheme.typography.titleMedium)
-            }
+        } else if (shizukuReady) {
             Text(
-                "처음이라면 Shizuku 앱을 먼저 켜 주세요. 그다음 이 버튼을 누르면 돼요.",
-                style = MaterialTheme.typography.bodySmall,
+                "APN 목록이 비어 있어요. 새로 확인하기를 눌러 주세요.",
+                style = MaterialTheme.typography.bodyMedium,
                 color = PickleDark,
             )
         }
