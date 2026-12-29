@@ -350,18 +350,18 @@ private fun TetherFreeScreen(carrier: Carrier) {
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "지금 핫스팟은 어떻게 설정돼 있나요?"
+                    "지금 핫스팟은 어떻게 설정돼 있나요?",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = PickleDark,
                 )
                 when (mode) {
                     HotspotMode.BODY -> Text(
-                        "휴대폰 본체와 같은 데이터로 나가요. 속도 제한이 걸려도 대부분 살아 있어요. 전용 데이터를 다 써도 돼요.",
+                        "휴대폰 본체와 같은 데이터로 나가요. 속도 제한이 걸려도 대부분 살아 있어요. 전용 데이터를 다 써도 돼요."
                         color = PickleDark,
                     )
                     HotspotMode.SHARED -> Text(
-                        "핫스팟 전용 설정이에요. 빠르지만, 전용 데이터를 다 쓰면 느려지거나 꺼져요."
+                        "핫스팟 전용 설정이에요. 빠르지만, 전용 데이터를 다 쓰면 느려지거나 꺼져요.",
                         color = PickleDark,
                     )
                     HotspotMode.UNKNOWN -> Text(
