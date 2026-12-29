@@ -350,18 +350,18 @@ private fun TetherFreeScreen(carrier: Carrier) {
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    "지금 핫스팟은 어디로 나가나요?",
+                    "지금 핫스팟은 어떻게 설정돼 있나요?"
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = PickleDark,
                 )
                 when (mode) {
                     HotspotMode.BODY -> Text(
-                        "본체 데이터로 나가요. 속도 제한이 걸려도 항상 살아 있어요. 공유데이터를 다 써도 테더링이 안 꺼져요.",
+                        "휴대폰 본체와 같은 데이터로 나가요. 속도 제한이 걸려도 대부분 살아 있어요. 전용 데이터를 다 써도 돼요.",
                         color = PickleDark,
                     )
                     HotspotMode.SHARED -> Text(
-                        "공유데이터로 나가요. 빠르지만, 공유데이터를 다 쓰면 테더링이 꺼져요.",
+                        "핫스팟 전용 설정이에요. 빠르지만, 전용 데이터를 다 쓰면 느려지거나 꺼져요."
                         color = PickleDark,
                     )
                     HotspotMode.UNKNOWN -> Text(
@@ -382,7 +382,7 @@ private fun TetherFreeScreen(carrier: Carrier) {
             shape = RoundedCornerShape(16.dp),
         ) {
             Text(
-                if (shizukuReady) "새로 확인하기" else "연결하고 확인하기",
+                if (shizukuReady) "새로 확인하기" else "핫스팟 설정 확인하기",
                 style = MaterialTheme.typography.titleMedium,
             )
         }
@@ -397,21 +397,21 @@ private fun TetherFreeScreen(carrier: Carrier) {
         // 선택 카드: 본체 / 공유
         if (shizukuReady && apns.isNotEmpty()) {
             Text(
-                "핫스팟은 어디로 나가게 할까요?",
+                "핫스팟에 어떤 설정을 쓸까요?"
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = PickleDark,
             )
             ModeCard(
-                title = "본체 데이터로 (항상 살아있게)",
-                description = "속도 제한 걸려도 테더링이 안 꺼져요. 공유데이터 다 써도 돼요.",
+                title = "휴대폰과 같은 설정",
+                description = "휴대폰에서 쓰는 인터넷 설정을 핫스팟에도 적용해요. 속도 제한이 걸려도 대부분 살아 있어요."
                 selected = mode == HotspotMode.BODY,
                 enabled = !busy,
                 onClick = { applyMode(HotspotMode.BODY) },
             )
             ModeCard(
-                title = "공유데이터로 (빠르게)",
-                description = "빠르게 나가요. 공유데이터가 다 차면 테더링이 꺼져요.",
+                title = "핫스팟 전용 설정",
+                description = "핫스팟에 연결한 기기에만 이 설정을 써요. 빠르지만 전용 데이터를 다 쓰면 느려지거나 꺼져요."
                 selected = mode == HotspotMode.SHARED,
                 enabled = !busy,
                 onClick = { applyMode(HotspotMode.SHARED) },
