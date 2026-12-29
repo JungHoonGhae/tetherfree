@@ -66,10 +66,11 @@ private fun typeParts(type: String): Set<String> =
     type.split(",").map { it.trim().lowercase() }.toSet()
 
 private fun hotspotMode(apns: List<ApnManager.Apn>): HotspotMode {
-    val main = apns.firstOrNull { "default" in typeParts(it.type) }
-    if (main?.hasDun == true) return HotspotMode.BODY
-    val dedicated = apns.firstOrNull { it.hasDun && "default" !in typeParts(it.type) }
-    return if (dedicated != null) HotspotMode.SHARED else HotspotMode.UNKNOWN
+    val main = apns.firstOrNull { "default" in typeParts(it.type) } ?: return HotspotMode.UNKNOWN
+    if (main.hasDun) return HotspotMode.BODY
+    // 전용 dun APN이 있으면 그쪽이 공유데이터 통, 없으면 기본 APN만으로 판단한다
+    val dedicated = dedicatedDunApn(apns)
+    return if (dedicated != null || main.type.isNotBlank()) HotspotMode.SHARED else HotspotMode.UNKNOWN
 }
 
 private fun mainApn(apns: List<ApnManager.Apn>): ApnManager.Apn? =
@@ -245,15 +246,16 @@ private fun TetherFreeScreen(carrier: Carrier) {
         scope.launch {
             busy = true
             try {
+                var ok = true
                 withContext(Dispatchers.IO) {
                     when (target) {
                         HotspotMode.BODY -> {
-                            if (!main.hasDun) ApnManager.setDun(context, main, true)
-                            dedicated?.let { if (it.hasDun) ApnManager.setDun(context, it, false) }
+                            if (!main.hasDun) ok = ApnManager.setDun(context, main, true) && ok
+                            dedicated?.let { if (it.hasDun) ok = ApnManager.setDun(context, it, false) && ok }
                         }
                         HotspotMode.SHARED -> {
-                            if (main.hasDun) ApnManager.setDun(context, main, false)
-                            dedicated?.let { if (!it.hasDun) ApnManager.setDun(context, it, true) }
+                            if (main.hasDun) ok = ApnManager.setDun(context, main, false) && ok
+                            dedicated?.let { if (!it.hasDun) ok = ApnManager.setDun(context, it, true) && ok }
                         }
                         HotspotMode.UNKNOWN -> Unit
                     }
@@ -261,7 +263,8 @@ private fun TetherFreeScreen(carrier: Carrier) {
                 selectedSubId?.let { subId ->
                     apns = withContext(Dispatchers.IO) { ApnManager.listApns(context, subId) }
                 }
-                status = "바꿨어요! 핫스팟을 껐다 켜면 적용돼요."
+                status = if (ok) "바꿨어요! 핫스팟을 껐다 켜면 적용돼요."
+                else "바꾸다 실패했어요. 다시 눌러 보세요."
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
